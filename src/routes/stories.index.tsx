@@ -12,7 +12,7 @@ export const Route = createFileRoute("/stories/")({
       {
         name: "description",
         content:
-          "Short Polish reading exercises with parallel Bulgarian translation, native audio, comprehension questions, and XP rewards — for A1 through B2.",
+          "Short Polish reading exercises with parallel Bulgarian translation, audio, comprehension questions, and XP rewards — for A1 through B1.",
       },
       { property: "og:title", content: "Polish reading stories with Bulgarian translation" },
       {
@@ -48,6 +48,9 @@ function StoriesHub() {
             <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
               Малки сцени от полския живот — четими текстове с превод, звук, въпроси и възможност да
               запазиш или отбележиш прочетеното.
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Отметките „Запазено“ и „Прочетено“ се съхраняват само в този браузър.
             </p>
           </div>
 

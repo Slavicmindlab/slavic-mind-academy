@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, finishPasswordRecovery } from "@/hooks/useAuth";
 import { signInWithGoogle } from "@/lib/google-sign-in";
 import { oauthReturnError } from "@/lib/oauth-return-error";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -25,16 +25,23 @@ export const Route = createFileRoute("/auth")({
 });
 
 function safeNext(raw: string): string {
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
+  if (
+    !raw.startsWith("/") ||
+    raw.startsWith("//") ||
+    raw.includes("\\") ||
+    [...raw].some((char) => char.charCodeAt(0) < 32) ||
+    raw.split(/[?#]/)[0] === "/auth"
+  )
+    return "/dashboard";
   return raw;
 }
 
 function AuthPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, recovery } = useAuth();
   const navigate = useNavigate();
   const { next } = Route.useSearch();
   const target = safeNext(next);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot" | "reset">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,8 +70,9 @@ function AuthPage() {
   }, [target]);
 
   useEffect(() => {
-    if (!loading && user) navigate({ to: target });
-  }, [user, loading, navigate, target]);
+    if (recovery) setMode("reset");
+    else if (!loading && user) void navigate({ to: target });
+  }, [user, loading, recovery, navigate, target]);
 
   async function handleEmail(e: React.FormEvent) {
     e.preventDefault();
@@ -73,9 +81,24 @@ function AuthPage() {
     setBusy(true);
 
     try {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: authReturnUrl,
+        });
+        if (error) throw error;
+        setNotice("If an account exists for this address, you’ll receive a password reset email.");
+        return;
+      }
+      if (mode === "reset") {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        finishPasswordRecovery();
+        setNotice("Password updated.");
+        return;
+      }
       if (mode === "signup") {
         const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: authReturnUrl ? { emailRedirectTo: authReturnUrl } : undefined,
         });
@@ -85,14 +108,14 @@ function AuthPage() {
           setNotice("Account created. Signing you in…");
         } else {
           setNotice(
-            "Account created. Check your email to confirm your address, then return here to sign in.",
+            "Check your email for a confirmation link. If you already have an account, sign in or reset your password.",
           );
         }
         return;
       }
 
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
       if (signInError) throw signInError;
@@ -133,7 +156,13 @@ function AuthPage() {
               <Sparkles className="h-3 w-3" /> Sync your progress
             </div>
             <h1 className="mt-4 font-serif text-4xl">
-              {mode === "signin" ? "Welcome back" : "Create your account"}
+              {mode === "signin"
+                ? "Welcome back"
+                : mode === "signup"
+                  ? "Create your account"
+                  : mode === "forgot"
+                    ? "Reset your password"
+                    : "Choose a new password"}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Real-time XP, streaks, and kingdoms across every device.
@@ -141,57 +170,81 @@ function AuthPage() {
           </div>
 
           <div className="mt-8 rounded-2xl border border-border/70 bg-card-gradient p-6">
-            <button
-              type="button"
-              onClick={handleGoogle}
-              disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-border bg-surface hover:bg-surface-2 transition text-sm disabled:opacity-50"
-            >
-              <GoogleIcon /> Continue with Google
-            </button>
+            {(mode === "signin" || mode === "signup") && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleGoogle}
+                  disabled={busy}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-border bg-surface hover:bg-surface-2 transition text-sm disabled:opacity-50"
+                >
+                  <GoogleIcon /> Continue with Google
+                </button>
 
-            <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-              <div className="h-px flex-1 bg-border/60" /> or{" "}
-              <div className="h-px flex-1 bg-border/60" />
-            </div>
-
+                <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+                  <div className="h-px flex-1 bg-border/60" /> or{" "}
+                  <div className="h-px flex-1 bg-border/60" />
+                </div>
+              </>
+            )}
             <form onSubmit={handleEmail} className="space-y-3">
-              <label className="block">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Email
-                </span>
-                <div className="mt-1 flex items-center gap-2 rounded-lg border border-border bg-surface/60 px-3 py-2.5">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                    placeholder="you@example.com"
-                  />
-                </div>
-              </label>
+              {mode !== "reset" && (
+                <label className="block">
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                    Email
+                  </span>
+                  <div className="mt-1 flex items-center gap-2 rounded-lg border border-border bg-surface/60 px-3 py-2.5">
+                    <Mail className="h-4 w-4 text-muted-foreground" />
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                      disabled={busy}
+                      placeholder="you@example.com"
+                    />
+                  </div>
+                </label>
+              )}
 
-              <label className="block">
-                <span className="text-xs uppercase tracking-widest text-muted-foreground">
-                  Password
-                </span>
-                <div className="mt-1 flex items-center gap-2 rounded-lg border border-border bg-surface/60 px-3 py-2.5">
-                  <Lock className="h-4 w-4 text-muted-foreground" />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                    placeholder="••••••••"
-                  />
-                </div>
-              </label>
+              {mode !== "forgot" && (
+                <label className="block">
+                  <span className="text-xs uppercase tracking-widest text-muted-foreground">
+                    Password
+                  </span>
+                  <div className="mt-1 flex items-center gap-2 rounded-lg border border-border bg-surface/60 px-3 py-2.5">
+                    <Lock className="h-4 w-4 text-muted-foreground" />
+                    <input
+                      type="password"
+                      required
+                      minLength={mode === "signin" ? undefined : 6}
+                      disabled={busy}
+                      autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                      placeholder="••••••••"
+                    />
+                  </div>
+                </label>
+              )}
+
+              {mode === "signin" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setMode("forgot");
+                    setError(null);
+                    setNotice(null);
+                  }}
+                  className="text-xs text-crimson hover:underline"
+                >
+                  Forgot password?
+                </button>
+              )}
 
               {error && (
                 <p
@@ -216,16 +269,29 @@ function AuthPage() {
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-crimson-gradient text-ivory text-sm shadow-glow hover:opacity-95 transition disabled:opacity-50"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {mode === "signin" ? "Sign in" : "Create account"}
+                {mode === "signin"
+                  ? "Sign in"
+                  : mode === "signup"
+                    ? "Create account"
+                    : mode === "forgot"
+                      ? "Send reset email"
+                      : "Save new password"}
               </button>
             </form>
 
-            <p className="mt-4 text-center text-xs text-muted-foreground">
-              {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
-              <button type="button" onClick={switchMode} className="text-crimson hover:underline">
-                {mode === "signin" ? "Create an account" : "Sign in"}
-              </button>
-            </p>
+            {mode !== "reset" && (
+              <p className="mt-4 text-center text-xs text-muted-foreground">
+                {mode === "signin" ? "New here?" : "Already have an account?"}{" "}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={switchMode}
+                  className="text-crimson hover:underline"
+                >
+                  {mode === "signin" ? "Create an account" : "Sign in"}
+                </button>
+              </p>
+            )}
           </div>
 
           <p className="mt-6 text-center text-xs text-muted-foreground">

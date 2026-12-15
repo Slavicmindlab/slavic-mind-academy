@@ -41,6 +41,13 @@ jobs:
       - name: Typecheck
         run: bunx tsc --noEmit
 
+      - name: Account and progress sync regressions
+        run: |
+          node tests/auth-form.mjs
+          node tests/auth-state.mjs
+          node tests/account-sync.mjs
+          node tests/content-integrity.mjs
+
       - name: Lint changed TypeScript source
         shell: bash
         run: |

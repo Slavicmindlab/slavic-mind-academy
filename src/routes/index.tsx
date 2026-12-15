@@ -43,7 +43,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "A modern, intelligent way for Bulgarian students to master Polish — vocabulary, cases, mind games, AI tutoring, folklore, and history.",
+          "A modern, intelligent way for Bulgarian students to master Polish — vocabulary, cases, mind games, stories, folklore, and history.",
       },
       { property: "og:title", content: "SlavicMind — Learn Polish, made for Bulgarians" },
       {
@@ -515,8 +515,8 @@ const FEATURES = [
   },
   {
     icon: Brain,
-    title: "AI tutor",
-    body: "Generates quizzes, explains your grammar mistakes, and tailors study suggestions.",
+    title: "Guided practice",
+    body: "Practice Polish with quizzes, grammar explanations, and suggested next activities.",
   },
   {
     icon: Trophy,
