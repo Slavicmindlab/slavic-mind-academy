@@ -1,5 +1,11 @@
 # Google sign-in on Cloudflare (deployment gate)
 
+> Update, 2026-12-15: a real Google sign-in reached consent and returned
+> `server_error: failed to exchange authorization code`. The old redirect
+> allowlist rejection below was not reproduced. See
+> [the current account audit](account-and-launch-audit.md) for the observed
+> failure, required managed-auth investigation, and verification limits.
+
 The database remains the existing Lovable Cloud project. Do not create a
 replacement Supabase project, migrate data, reset progress, or add a Google
 client secret to frontend variables.

@@ -84,7 +84,7 @@ export const PATH_STEPS: PathStep[] = [
   {
     id: "stories",
     to: "/stories",
-    title: "Read a folklore story",
+    title: "Read a Polish story",
     blurb: "Parallel Polish and Bulgarian text with comprehension questions.",
     kind: "Reading",
     untracked: true,
