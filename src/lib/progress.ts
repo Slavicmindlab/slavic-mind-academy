@@ -9,7 +9,13 @@ import { localDateKey, localDateKeyOffset } from "@/lib/local-date";
 const KEY = "slavicmind:progress:v1";
 
 export type Achievement =
-  "first_word" | "first_game" | "streak_3" | "streak_7" | "level_5" | "vocab_explorer" | "polyglot";
+  | "first_word"
+  | "first_game"
+  | "streak_3"
+  | "streak_7"
+  | "level_5"
+  | "vocab_explorer"
+  | "polyglot";
 
 export type DailyQuestId = "learn_words" | "play_game" | "grammar_drill";
 export type DailyQuestState = Record<DailyQuestId, number>;

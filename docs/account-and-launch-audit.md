@@ -21,6 +21,12 @@ out. The test did not establish a successful session. The incident trace was
 `e23e963ad733c62b74635824c79dd42f` (not an authorization code or token).
 
 The previously documented return-URL rejection was not reproduced in this test.
+The live Google settings were subsequently inspected: Google sign-in is enabled
+and **Your own credentials** is selected, not **Managed by Lovable** as the old
+setup notes assumed. Both displayed callback-URI confirmation boxes are checked,
+which does not independently verify Google Cloud configuration. No client secret
+was read or changed.
+
 The failing stage is now the broker's server-side code exchange. The browser
 cannot identify its exact cause: the provider client credentials, callback
 configuration, and broker service logs must be inspected by the managed auth
@@ -91,9 +97,9 @@ remains a separate data-model issue, not fixed by relabeling historical values.
 The Supabase connector returned no projects for its connected account. The
 Lovable connector found the correct project and confirmed its Supabase-backed
 cloud database is enabled, but both metadata-query attempts returned
-`UNAVAILABLE`. The browser's Lovable editor also requires sign-in. Consequently
-live table contents, RLS policies, auth settings and server logs were not
-verified. The repository migration defines user ownership policies, but that
+`UNAVAILABLE`. The browser was subsequently signed in to Lovable with the owner's selected
+Google method, allowing the provider settings inspection described above. Live
+table contents, RLS policies and server logs have not been verified. The repository migration defines user ownership policies, but that
 is not proof of the current production schema.
 
 Typecheck, changed-file lint, a production build, and the isolated regression
